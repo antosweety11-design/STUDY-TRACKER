@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced Study Dashboard</title>
+
+<style>
+body{
+    margin:0;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    color:#333;
+}
+.container{
+    max-width:1100px;
+    margin:auto;
+    background:#fff;
+    padding:20px;
+    border-radius:15px;
+    margin-top:20px;
+}
+.hidden{display:none;}
+h1,h2{text-align:center;}
+
+.card{
+    background:#f4f6ff;
+    padding:15px;
+    border-radius:12px;
+    margin:15px 0;
+}
+input,select,button{
+    padding:10px;
+    margin:5px;
+    border-radius:8px;
+    border:1px solid #aaa;
+}
+button{
+    background:#4CAF50;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+button:hover{opacity:0.85;}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    border:1px solid #aaa;
+    padding:8px;
+    text-align:center;
+}
+
+canvas{
+    border:1px solid #aaa;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+.flex{
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap;
+}
+.box{
+    flex:1;
+    min-width:250px;
+    background:#e3f2fd;
+    padding:15px;
+    border-radius:12px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📊 Advanced Study Dashboard</h1>
+
+<!-- LOGIN -->
+<div id="loginBox" class="card">
+<h2>🔐 Login</h2>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password"><br>
+<button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="hidden">
+
+<h2>Welcome, <span id="userLabel"></span> 👋</h2>
+
+<div class="card">
+<h3>➕ Add Study Entry</h3>
+<input id="subject" placeholder="Subject">
+<select id="level">
+<option value="1">😞 Poor</option>
+<option value="2">🙂 Good</option>
+<option value="3">🏆 Excellent</option>
+</select>
+<button onclick="addEntry()">Add</button>
+</div>
+
+<div class="card">
+<h3>📋 Study Records</h3>
+<table>
+<tr><th>Date</th><th>Subject</th><th>Level</th></tr>
+<tbody id="table"></tbody>
+</table>
+<p><b>Average Level:</b> <span id="avg">0</span></p>
+<p id="msg"></p>
+</div>
+
+<div class="card">
+<h3>📊 Progress Bar Chart</h3>
+<canvas id="chart" width="600" height="300"></canvas>
+</div>
+
+<div class="flex">
+
+<div class="box">
+<h3>🧘 Mind Relax</h3>
+<p id="quote">Breathe. Focus. Achieve.</p>
+<button onclick="changeQuote()">Change Quote</button>
+</div>
+
+<div class="box">
+<h3>🎮 Focus Game</h3>
+<p>Click button when number = 5</p>
+<h1 id="num">0</h1>
+<button onclick="startGame()">Start</button>
+<button onclick="check()">Click</button>
+<p id="gameMsg"></p>
+</div>
+
+</div>
+
+<button onclick="logout()">🚪 Logout</button>
+
+</div>
+</div>
+
+<script>
+let currentUser="";
+let data=[];
+
+/* LOGIN */
+function login(){
+    let u=username.value;
+    let p=password.value;
+    if(p!=="1234"){ alert("Password is 1234"); return; }
+
+    currentUser=u;
+    userLabel.innerText=u;
+    loginBox.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+
+    let saved=localStorage.getItem(u);
+    data=saved?JSON.parse(saved):[];
+    refresh();
+}
+
+/* LOGOUT */
+function logout(){
+    location.reload();
+}
+
+/* ADD ENTRY */
+function addEntry(){
+    if(subject.value===""){alert("Enter subject");return;}
+    data.push({
+        date:new Date().toLocaleDateString(),
+        subject:subject.value,
+        level:parseInt(level.value)
+    });
+    save();
+    refresh();
+    subject.value="";
+}
+
+/* SAVE */
+function save(){
+    localStorage.setItem(currentUser,JSON.stringify(data));
+}
+
+/* REFRESH */
+function refresh(){
+    table.innerHTML="";
+    let sum=0;
+    data.forEach(d=>{
+        let r=table.insertRow();
+        r.insertCell(0).innerText=d.date;
+        r.insertCell(1).innerText=d.subject;
+        r.insertCell(2).innerText=d.level==1?"Poor":d.level==2?"Good":"Excellent";
+        sum+=d.level;
+    });
+    let a=data.length?(sum/data.length).toFixed(2):0;
+    avg.innerText=a;
+
+    msg.innerText=
+      a<1.5?"😞 Need Improvement":
+      a<2.5?"🙂 Doing Good":"🏆 Excellent Progress";
+
+    drawChart();
+}
+
+/* BAR CHART */
+function drawChart(){
+    let c=chart.getContext("2d");
+    c.clearRect(0,0,600,300);
+    data.forEach((d,i)=>{
+        let h=d.level*60;
+        c.fillStyle=["red","orange","green"][d.level-1];
+        c.fillRect(50+i*60,250-h,40,h);
+        c.fillStyle="black";
+        c.fillText(i+1,60+i*60,270);
+    });
+}
+
+/* RELAX QUOTES */
+function changeQuote(){
+    let q=[
+      "🌱 Small steps every day",
+      "💪 Consistency beats talent",
+      "🧠 Focus creates success",
+      "🔥 Never give up"
+    ];
+    quote.innerText=q[Math.floor(Math.random()*q.length)];
+}
+
+/* GAME */
+let rand=0;
+function startGame(){
+    rand=Math.floor(Math.random()*10);
+    num.innerText=rand;
+    gameMsg.innerText="";
+}
+function check(){
+    gameMsg.innerText= rand==5 ? "🎯 Great Focus!" : "❌ Try Again";
+}
+</script>
+
+</body>
+</html>
